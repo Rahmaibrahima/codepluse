@@ -33,7 +33,7 @@ app.use('/api', require('./routes/pipeline'));         // authenticated pipeline
 app.use('/api', require('./routes/stats'));
 app.use('/api', notFound);
 
-app.use(express.static(path.join(config.root, 'public')));
+app.use(express.static(config.frontendDir));
 app.use(errorHandler);
 
 module.exports = app;

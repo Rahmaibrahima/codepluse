@@ -21,6 +21,7 @@ module.exports = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   dbDriver: (process.env.DB_DRIVER || 'json').toLowerCase(),
   dbFile: path.resolve(root, process.env.DB_FILE || 'data/db.json'),
+  frontendDir: path.resolve(root, process.env.FRONTEND_DIR || '../frontend'),
   storageDir: path.resolve(root, process.env.STORAGE_DIR || 'storage'),
   maxUploadMb: Number(process.env.MAX_UPLOAD_MB) || 25,
   maxFilesPerUpload: 300,

@@ -21,10 +21,13 @@ module.exports = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   dbDriver: (process.env.DB_DRIVER || 'json').toLowerCase(),
   dbFile: path.resolve(root, process.env.DB_FILE || 'data/db.json'),
+  databaseUrl: process.env.DATABASE_URL || '',
+  dbSchemaFile: path.resolve(root, process.env.DB_SCHEMA_FILE || '../database/schema.sql'),
   frontendDir: path.resolve(root, process.env.FRONTEND_DIR || '../frontend'),
   storageDir: path.resolve(root, process.env.STORAGE_DIR || 'storage'),
   maxUploadMb: Number(process.env.MAX_UPLOAD_MB) || 25,
   maxFilesPerUpload: 300,
+  authRateLimit: Number(process.env.AUTH_RATE_LIMIT) || 30,   // login/register attempts per 15 min per client
   limits: {
     maxZipEntries: 10000,
     maxUncompressedMb: 150,

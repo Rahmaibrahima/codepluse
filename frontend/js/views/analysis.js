@@ -1,5 +1,5 @@
 import { api, download } from '../api.js';
-import { h, raw, on, $, $$, fmtDate, num, busy, toast, statusPill, healthLabel } from '../ui.js';
+import { h, raw, on, $, $$, fmtDate, num, busy, toast, statusPill, healthLabel, openModal, closeModal } from '../ui.js';
 import { state, refreshProjects, projectPicker, emptyProjects, lastProject, ringBg, scoreColor, healthChart, openUpload } from '../common.js';
 import { confirmDelete } from './projects.js';
 
@@ -58,6 +58,7 @@ export async function render({ el, id, alive }) {
     <div class="view-actions">${projectPicker(project.id, 'analysis')}
       <button class="btn" data-action="new-version" data-id="${project.id}">↑ Upload new version</button>
       <button class="btn" data-action="download-report" data-id="${a.id}">⤓ Report</button>
+      <button class="btn" data-action="edit-project" data-id="${project.id}">✎ Edit</button>
       <button class="btn danger" data-action="delete-project" data-id="${project.id}">Delete</button></div>
   </section>
 
@@ -127,6 +128,27 @@ on('click', 'toggle-issue', (btn) => { const id = btn.dataset.id; if (S.open.has
 on('click', 'sev-filter', (btn) => { S.severity = btn.dataset.v; $('#issues').innerHTML = issuesPanel().s; });
 on('click', 'new-version', (btn) => openUpload({ projectId: btn.dataset.id }));
 on('click', 'download-report', async (btn) => { busy(btn, true, 'Preparing…'); try { await download(`/analyses/${btn.dataset.id}/report`, 'report.html'); } catch (e) { toast(e.message, 'error'); } busy(btn, false); });
+on('click', 'edit-project', (btn) => {
+  const p = state.projects.find((x) => x.id === btn.dataset.id); if (!p) return;
+  openModal(h`<form data-submit="edit-project-submit" data-id="${p.id}" novalidate>
+    <h2>Edit project</h2><p class="panel-sub" style="margin-bottom:16px">Change the name or description. Analyses are not affected.</p>
+    <div class="form-error" id="edit-error" hidden></div>
+    <label class="field"><span>Project name</span><input type="text" name="name" maxlength="80" required value="${p.name}" autocomplete="off"></label>
+    <label class="field"><span>Description <small>(optional)</small></span><input type="text" name="description" maxlength="200" value="${p.description || ''}" autocomplete="off"></label>
+    <div class="modal-actions"><button type="button" class="btn" data-action="close-modal">Cancel</button><button type="submit" class="primary-button" id="edit-go">Save changes</button></div>
+  </form>`);
+});
+on('submit', 'edit-project-submit', async (form) => {
+  const err = $('#edit-error'); const btn = $('#edit-go'); err.hidden = true;
+  const name = form.elements.name.value.trim();
+  if (name.length < 2) { err.textContent = 'Project name must be 2–80 characters.'; err.hidden = false; return; }
+  busy(btn, true, 'Saving…');
+  try {
+    await api.patch(`/projects/${form.dataset.id}`, { name, description: form.elements.description.value.trim() });
+    closeModal(); await refreshProjects(); toast('Project updated.');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  } catch (e) { busy(btn, false); err.textContent = e.message; err.hidden = false; }
+});
 on('click', 'delete-project', (btn) => confirmDelete(state.projects.find((p) => p.id === btn.dataset.id), () => { location.hash = '#/projects'; }));
 on('click', 'ai-review', async (btn) => {
   busy(btn, true, 'Thinking…');

@@ -5,11 +5,10 @@ const { requireAuth } = require('../middleware/auth');
 const ai = require('../services/ai');
 
 const router = express.Router();
-router.use(requireAuth);
 
 const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 
-router.get('/stats/overview', async (req, res) => {
+router.get('/stats/overview', requireAuth, async (req, res) => {
   const owner = req.user.id;
   const projects = await db.find('projects', { ownerId: owner });
   const analyses = await db.find('analyses', { ownerId: owner }, { sort: { createdAt: 1 } });
@@ -56,11 +55,11 @@ router.get('/stats/overview', async (req, res) => {
   });
 });
 
-router.get('/activity', async (req, res) => {
+router.get('/activity', requireAuth, async (req, res) => {
   const limit = Math.min(50, Number(req.query.limit) || 10);
   res.json({ activities: await db.find('activities', { ownerId: req.user.id }, { sort: { createdAt: -1 }, limit }) });
 });
 
-router.get('/ai/status', (req, res) => res.json({ enabled: ai.enabled() }));
+router.get('/ai/status', requireAuth, (req, res) => res.json({ enabled: ai.enabled() }));
 
 module.exports = router;

@@ -6,7 +6,10 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node tests/run.js"
+    "test": "node --test",
+    "test:smoke": "node tests/run.js",
+    "db:init": "node scripts/db-init.js",
+    "db:migrate-json": "node scripts/migrate-json-to-postgres.js"
   },
   "engines": {
     "node": ">=18"
@@ -21,6 +24,7 @@
     "express-rate-limit": "^8.7.4",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "pg": "^8.23.1"
   }
 }

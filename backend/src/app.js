@@ -28,8 +28,9 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok', ai: ai.enabled(), 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/projects', require('./routes/projects'));
 app.use('/api/analyses', require('./routes/analyses'));
-app.use('/api/ci', require('./routes/pipeline'));      // webhook:  POST /api/ci/webhook/:token
-app.use('/api', require('./routes/pipeline'));         // authenticated pipeline routes
+const pipeline = require('./routes/pipeline');
+app.use('/api/ci', pipeline.webhook);                  // public:  POST /api/ci/webhook/:token (secret project token)
+app.use('/api', pipeline.router);                      // authenticated pipeline routes
 app.use('/api', require('./routes/stats'));
 app.use('/api', notFound);
 

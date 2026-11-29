@@ -19,10 +19,13 @@ function createAdapter() {
       const JsonFileAdapter = require('./adapters/jsonFile');
       return new JsonFileAdapter(config.dbFile);
     }
-    // case 'mongo':    return new (require('./adapters/mongo'))(process.env.MONGO_URL);
-    // case 'postgres': return new (require('./adapters/postgres'))(process.env.DATABASE_URL);
+    case 'postgres':
+    case 'postgresql': {
+      const PostgresAdapter = require('./adapters/postgres');
+      return new PostgresAdapter(config.databaseUrl, { schemaFile: config.dbSchemaFile });
+    }
     default:
-      throw new Error(`Unknown DB_DRIVER "${config.dbDriver}". Available: json. See src/db/adapters/jsonFile.js to add your own.`);
+      throw new Error(`Unknown DB_DRIVER "${config.dbDriver}". Available: json, postgres. See src/db/adapters/jsonFile.js to add your own.`);
   }
 }
 

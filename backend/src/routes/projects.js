@@ -33,7 +33,7 @@ router.post('/', uploadFiles, async (req, res) => {
   if (!uploads.length) throw httpError(400, 'Please upload a ZIP archive or source files to analyse.');
   const now = new Date().toISOString();
   const project = await db.insert('projects', {
-    ownerId: req.user.id, name, description: cleanName(req.body.description).slice(0, 200), language: null, latestAnalysisId: null,
+    ownerId: req.user.id, name, description: cleanName(req.body && req.body.description).slice(0, 200), language: null, latestAnalysisId: null,
     ciToken: crypto.randomBytes(24).toString('hex'), createdAt: now, updatedAt: now,
   });
   try {
@@ -50,9 +50,11 @@ router.get('/:id', async (req, res) => res.json({ project: await withLatest(awai
 
 router.patch('/:id', async (req, res) => {
   const p = await svc.getOwnedProject(req);
+  const body = req.body || {};
+  if (body.name === undefined && body.description === undefined) throw httpError(400, 'Send a new name and/or description.');
   const patch = { updatedAt: new Date().toISOString() };
-  if (req.body.name !== undefined) { const n = cleanName(req.body.name); if (n.length < 2 || n.length > 80) throw httpError(400, 'Project name must be 2–80 characters.'); patch.name = n; }
-  if (req.body.description !== undefined) patch.description = cleanName(req.body.description).slice(0, 200);
+  if (body.name !== undefined) { const n = cleanName(body.name); if (n.length < 2 || n.length > 80) throw httpError(400, 'Project name must be 2–80 characters.'); patch.name = n; }
+  if (body.description !== undefined) patch.description = cleanName(body.description).slice(0, 200);
   res.json({ project: await withLatest(await db.update('projects', p.id, patch)) });
 });
 

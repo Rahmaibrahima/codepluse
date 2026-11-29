@@ -7,6 +7,7 @@ const svc = require('../services/projectService');
 const { normalizeRun, runStats, fetchGithubRuns } = require('../services/cicd');
 
 const router = express.Router();
+const webhook = express.Router();
 
 async function save(project, ownerId, run, source) {
   if (run.externalId) {
@@ -17,7 +18,7 @@ async function save(project, ownerId, run, source) {
 }
 
 // Public webhook: your CI posts a run using the project's secret token (see the Pipeline screen for a ready-made snippet).
-router.post('/webhook/:token', async (req, res) => {
+webhook.post('/webhook/:token', async (req, res) => {
   const [project] = await db.find('projects', { ciToken: String(req.params.token) });
   if (!project) throw httpError(401, 'Invalid pipeline token.');
   const run = await save(project, project.ownerId, normalizeRun(req.body || {}), 'webhook');
@@ -25,23 +26,21 @@ router.post('/webhook/:token', async (req, res) => {
   res.status(201).json({ run });
 });
 
-router.use(requireAuth);
-
-router.get('/projects/:id/pipeline', async (req, res) => {
+router.get('/projects/:id/pipeline', requireAuth, async (req, res) => {
   const p = await svc.getOwnedProject(req);
   const runs = await db.find('pipelineRuns', { projectId: p.id }, { sort: { startedAt: -1 }, limit: 100 });
   const analysis = p.latestAnalysisId ? await db.findById('analyses', p.latestAnalysisId) : null;
   res.json({ runs, stats: runStats(runs), ciConfig: analysis ? analysis.summary.ciConfig || [] : [], token: p.ciToken });
 });
 
-router.post('/projects/:id/pipeline', async (req, res) => {
+router.post('/projects/:id/pipeline', requireAuth, async (req, res) => {
   const p = await svc.getOwnedProject(req);
   const run = await save(p, req.user.id, normalizeRun(req.body || {}), 'manual');
   await svc.logActivity(req.user.id, p.id, 'pipeline', run.status === 'success' ? 'Build successful' : `Build ${run.status}`, `${p.name} · ${run.branch}`);
   res.status(201).json({ run });
 });
 
-router.post('/projects/:id/pipeline/import-github', async (req, res) => {
+router.post('/projects/:id/pipeline/import-github', requireAuth, async (req, res) => {
   const p = await svc.getOwnedProject(req);
   const runs = await fetchGithubRuns(req.body && req.body.repo, { token: req.body && req.body.token, branch: req.body && req.body.branch });
   let n = 0;
@@ -50,7 +49,7 @@ router.post('/projects/:id/pipeline/import-github', async (req, res) => {
   res.json({ imported: n });
 });
 
-router.delete('/projects/:id/pipeline/:runId', async (req, res) => {
+router.delete('/projects/:id/pipeline/:runId', requireAuth, async (req, res) => {
   const p = await svc.getOwnedProject(req);
   const run = await db.findById('pipelineRuns', req.params.runId);
   if (!run || run.projectId !== p.id) throw httpError(404, 'Run not found.');
@@ -58,4 +57,4 @@ router.delete('/projects/:id/pipeline/:runId', async (req, res) => {
   res.json({ ok: true });
 });
 
-module.exports = router;
+module.exports = { router, webhook };

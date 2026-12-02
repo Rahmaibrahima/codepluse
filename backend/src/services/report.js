@@ -14,8 +14,8 @@ pre{background:#f6f6fb;padding:10px;overflow:auto;font-size:12px}small{color:#66
 <h1>${esc(project.name)}</h1><small>CodePulse report · analysed ${esc(new Date(analysis.createdAt).toLocaleString())}</small>
 <h2>Project health</h2><div class="score">${h.overall}</div> / 100 (${esc(h.status)})
 <table><tr><th>Code quality</th><th>Maintainability</th><th>Reliability</th></tr><tr><td>${h.codeQuality}</td><td>${h.maintainability}</td><td>${h.reliability}</td></tr></table>
-<h2>Metrics</h2><table><tr><th>Files</th><th>Lines of code</th><th>Classes</th><th>Methods</th><th>Avg complexity</th><th>Comments</th><th>Duplication</th></tr>
-<tr><td>${m.files}</td><td>${m.lines.code}</td><td>${m.classes + m.interfaces}</td><td>${m.methods}</td><td>${m.avgComplexity}</td><td>${m.commentRatio}%</td><td>${m.duplication.percent}%</td></tr></table>
+<h2>Metrics</h2><table><tr><th>Files</th><th>Lines of code</th><th>Classes / interfaces</th><th>Methods</th><th>Avg complexity</th><th>Comments</th><th>Duplication</th></tr>
+<tr><td>${m.files}</td><td>${m.lines.code}</td><td>${m.classes} / ${m.interfaces}</td><td>${m.methods}</td><td>${m.avgComplexity}</td><td>${m.commentRatio}%</td><td>${m.duplication.percent}%</td></tr></table>
 <h2>Languages</h2><table><tr><th>Language</th><th>Files</th><th>Lines</th><th>Share</th></tr>${rows(m.languages, [(l) => l.label, (l) => l.files, (l) => l.loc, (l) => `${l.percent}%`])}</table>
 <h2>Detected issues (${d.smells.length})</h2><table><tr><th>Severity</th><th>Issue</th><th>Where</th><th>Detail</th></tr>
 ${d.smells.slice(0, 100).map((s) => `<tr><td><span class="pill ${s.severity}">${esc(s.severity)}</span></td><td>${esc(SMELL_TITLES[s.type] || s.type)}</td><td>${esc(s.file)}:${s.line}</td><td>${esc(s.entity)}</td></tr>`).join('')}</table>

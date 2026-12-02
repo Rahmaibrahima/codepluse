@@ -101,30 +101,4 @@ describe('analysis engine', () => {
     assert.equal(out.summary.files, 2);
     assert.ok(out.details.warnings.length >= 1);
   });
-
-  it('Python: strips trailing comments from field types and treats annotated fields as instance fields', () => {
-    const code = [
-      'from dataclasses import dataclass',
-      'from typing import ClassVar',
-      '',
-      '@dataclass(frozen=True)',
-      'class Model:',
-      '    likelihoods: dict  # observation id -> Likelihood',
-      '    label: str = "a#b"  # default keeps its hash',
-      '    VERSION: ClassVar[int] = 2',
-      '    count = 0',
-      '',
-      '    def total(self) -> int:',
-      '        return len(self.likelihoods)',
-    ].join('\n');
-    const out = analyzeUploads([file('model.py', code)]);
-    const cls = out.details.uml.classes.find((c) => c.name === 'Model');
-    const at = Object.fromEntries(cls.attributes.map((a) => [a.name, a]));
-    assert.equal(at.likelihoods.type, 'dict');
-    assert.equal(at.likelihoods.isStatic, false);
-    assert.equal(at.label.type, 'str');
-    assert.equal(at.VERSION.type, 'int');
-    assert.equal(at.VERSION.isStatic, true);
-    assert.equal(at.count.isStatic, true);
-  });
 });

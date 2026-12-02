@@ -67,7 +67,7 @@ export async function render({ el, alive }) {
         <a class="text-link" href="#/projects">Full report <span>↗</span></a>
       </div>
       <div class="health-overview">
-        <div class="large-ring ${avg == null ? 'pending' : ''}" ${avg == null ? '' : raw(`style="background:${arcs}"`)}><div><strong>${avg == null ? '–' : avg}<span>/100</span></strong><small>HEALTH SCORE</small></div></div>
+        <div class="large-ring ${avg == null ? 'pending' : ''}" ${avg == null ? '' : raw(`style="background:${arcs}"`)}><div><strong>${avg == null ? '–' : avg}<span>%</span></strong><small>HEALTH SCORE</small></div></div>
         <div class="health-breakdown">
           ${[['Code quality', 'purple', '', b && b.codeQuality], ['Maintainability', 'blue', 'blue-bar', b && b.maintainability], ['Reliability', 'mint', 'mint-bar', b && b.reliability]].map(([label, dot, bar, v]) => h`
             <div class="breakdown-row"><span><i class="dot dot-${dot}"></i> ${label}</span><strong>${v == null ? '–' : v}<span>/100</span></strong></div>

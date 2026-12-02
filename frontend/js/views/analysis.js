@@ -66,7 +66,7 @@ export async function render({ el, id, alive }) {
     <article class="panel">
       <div class="panel-heading"><div><p class="section-kicker">PROJECT HEALTH</p><h2>${healthLabel(hl.overall)}</h2></div>${statusPill(hl.status)}</div>
       <div class="health-overview" style="padding-bottom:6px">
-        <div class="large-ring" style="background:conic-gradient(from -90deg, #a77aff 0 ${hl.overall * 0.4}%, #4c8bff ${hl.overall * 0.4}% ${hl.overall * 0.75}%, ${scoreColor(hl.overall)} ${hl.overall * 0.75}% ${hl.overall}%, #ffffff12 ${hl.overall}% 100%)"><div><strong>${hl.overall}<span>/100</span></strong><small>HEALTH SCORE</small></div></div>
+        <div class="large-ring" style="background:conic-gradient(from -90deg, #a77aff 0 ${hl.overall * 0.4}%, #4c8bff ${hl.overall * 0.4}% ${hl.overall * 0.75}%, ${scoreColor(hl.overall)} ${hl.overall * 0.75}% ${hl.overall}%, #ffffff12 ${hl.overall}% 100%)"><div><strong>${hl.overall}<span>%</span></strong><small>HEALTH SCORE</small></div></div>
         <div class="health-breakdown">${[['Code quality', 'purple', '', hl.codeQuality], ['Maintainability', 'blue', 'blue-bar', hl.maintainability], ['Reliability', 'mint', 'mint-bar', hl.reliability]].map(([l, d, b, v]) => h`
           <div class="breakdown-row"><span><i class="dot dot-${d}"></i> ${l}</span><strong>${v}<span>/100</span></strong></div><div class="breakdown-bar ${b}"><i style="width:${v}%"></i></div>`)}</div>
       </div>

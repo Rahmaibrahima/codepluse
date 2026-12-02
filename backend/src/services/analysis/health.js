@@ -32,8 +32,18 @@ function computeHealth(metrics, smells, ci) {
   if (ci && ci.total >= 3) reliability = clamp(reliability - (1 - ci.successRate) * 30);
 
   const overall = Math.round(codeQuality * 0.4 + maintainability * 0.35 + reliability * 0.25);
-  const status = overall >= 80 ? 'healthy' : overall >= 60 ? 'attention' : 'risk';
+  const status = healthStatus(overall);
   return { overall, codeQuality: Math.round(codeQuality), maintainability: Math.round(maintainability), reliability: Math.round(reliability), status };
 }
 
-module.exports = { computeHealth };
+/**
+ * Maps a 0-100 health score to a status label (SRS FR-14):
+ *   score >= 80 -> 'healthy'   |   60 <= score < 80 -> 'attention'   |   score < 60 -> 'risk'
+ */
+function healthStatus(score) {
+  if (score > 80) return 'healthy';
+  if (score > 60) return 'attention';
+  return 'risk';
+}
+
+module.exports = { computeHealth, healthStatus };

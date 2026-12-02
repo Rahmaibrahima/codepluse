@@ -1,0 +1,26 @@
+◇ injected env (0) from .env
+▶ Unit tests
+  ✔ UT-01 healthStatus: score 85 is "healthy" (1.235439ms)
+  ✔ UT-02 healthStatus: boundary score 80 is "healthy" (FR-14: score >= 80) (0.26438ms)
+  ✔ UT-03 healthStatus: boundary score 60 is "attention" (FR-14: 60 <= score < 80) (0.156644ms)
+  ✔ UT-04 healthStatus: score 59 is "risk" (0.203016ms)
+  ✔ UT-05 computeHealth: every score stays within 0–100 for extreme input (0.74508ms)
+  ✔ UT-06 normalizeRun: maps CI synonyms ("passed", "failure") to standard statuses (0.820461ms)
+  ✔ UT-07 normalizeRun: rejects an unknown status and a negative duration (invalid input) (1.023998ms)
+✔ Unit tests (6.046757ms)
+▶ Integration tests
+  ✔ IT-01 parser + smell detector + recommendation engine: a 45-line Java method gets a Long Method issue and a linked recommendation (14.710686ms)
+  ✔ IT-02 computeHealth + healthStatus: a project whose overall score is exactly 80 is labelled "healthy" (0.270958ms)
+  ✔ IT-03 normalizeRun + runStats: 3 builds (2 success, 1 failed) give a 67% success rate and 120 s average (0.540537ms)
+✔ Integration tests (15.831475ms)
+▶ System tests
+  ✔ ST-01 full workflow over HTTP: register → create project with ZIP → view results → UML → recommendations → report (351.94862ms)
+✔ System tests (450.433768ms)
+ℹ tests 11
+ℹ suites 3
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 656.262651

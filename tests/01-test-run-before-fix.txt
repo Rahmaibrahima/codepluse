@@ -1,0 +1,104 @@
+◇ injected env (0) from .env
+▶ Unit tests
+  ✔ UT-01 healthStatus: score 85 is "healthy" (0.779887ms)
+  ✖ UT-02 healthStatus: boundary score 80 is "healthy" (FR-14: score >= 80) (1.03284ms)
+  ✖ UT-03 healthStatus: boundary score 60 is "attention" (FR-14: 60 <= score < 80) (0.417576ms)
+  ✔ UT-04 healthStatus: score 59 is "risk" (0.141107ms)
+  ✔ UT-05 computeHealth: every score stays within 0–100 for extreme input (0.446892ms)
+  ✔ UT-06 normalizeRun: maps CI synonyms ("passed", "failure") to standard statuses (0.55693ms)
+  ✔ UT-07 normalizeRun: rejects an unknown status and a negative duration (invalid input) (0.58504ms)
+✖ Unit tests (5.1019ms)
+▶ Integration tests
+  ✔ IT-01 parser + smell detector + recommendation engine: a 45-line Java method gets a Long Method issue and a linked recommendation (14.301644ms)
+  ✖ IT-02 computeHealth + healthStatus: a project whose overall score is exactly 80 is labelled "healthy" (0.477742ms)
+  ✔ IT-03 normalizeRun + runStats: 3 builds (2 success, 1 failed) give a 67% success rate and 120 s average (0.632741ms)
+✖ Integration tests (15.772792ms)
+▶ System tests
+  ✔ ST-01 full workflow over HTTP: register → create project with ZIP → view results → UML → recommendations → report (333.765467ms)
+✔ System tests (430.774276ms)
+ℹ tests 11
+ℹ suites 3
+ℹ pass 8
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 605.026484
+
+✖ failing tests:
+
+test at tests/verification.test.js:35:3
+✖ UT-02 healthStatus: boundary score 80 is "healthy" (FR-14: score >= 80) (1.03284ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'attention'
+  - 'healthy'
+  
+      at TestContext.<anonymous> (/tmp/ghmain/backend/tests/verification.test.js:36:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1442:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'attention',
+    expected: 'healthy',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/verification.test.js:39:3
+✖ UT-03 healthStatus: boundary score 60 is "attention" (FR-14: 60 <= score < 80) (0.417576ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'risk'
+  - 'attention'
+  
+      at TestContext.<anonymous> (/tmp/ghmain/backend/tests/verification.test.js:40:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'risk',
+    expected: 'attention',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/verification.test.js:82:3
+✖ IT-02 computeHealth + healthStatus: a project whose overall score is exactly 80 is labelled "healthy" (0.477742ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'attention'
+  - 'healthy'
+  
+      at TestContext.<anonymous> (/tmp/ghmain/backend/tests/verification.test.js:85:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1442:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'attention',
+    expected: 'healthy',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

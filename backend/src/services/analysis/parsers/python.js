@@ -154,10 +154,17 @@ function parsePython(src, filePath, kinds, masked) {
       }
       if (/^class\s/.test(t)) { const inner = parseClass(k); if (inner) { classes.push(inner.cls); k = inner.endIdx; } decorators = []; continue; }
       decorators = [];
-      const a = /^([A-Za-z_]\w*)\s*(?::\s*([^=]+?))?\s*(?:=\s*(.*))?$/.exec(raw[k].trim());
+      // masked line has comments blanked but keeps its length, so this cuts a trailing "# comment" and keeps string values
+      const code = raw[k].slice(0, mk[k].trimEnd().length).trim();
+      const a = /^([A-Za-z_]\w*)\s*(?::\s*([^=]+?))?\s*(?:=\s*(.*))?$/.exec(code);
       if (a && !/^(pass|return|raise|import|from|del|global|nonlocal|assert|yield|print)\b/.test(a[1]) && (a[2] || a[3] !== undefined)) {
-        const type = typeFromAnnotation(a[2]) || inferFromValue(a[3]);
-        const att = { name: a[1], type, visibility: visibilityFromName(a[1]), isStatic: true, init: classInit(a[3]), multiplicity: '' };
+        let type = typeFromAnnotation(a[2]) || inferFromValue(a[3]);
+        // `x: int` (annotated, not ClassVar) declares an instance field, as in dataclasses / NamedTuple / pydantic;
+        // only plain assignments (`x = 1`) and ClassVar[...] are class (static) attributes
+        const classVar = /^(typing\.)?ClassVar\b/.test(type);
+        if (classVar) type = type.replace(/^(typing\.)?ClassVar\s*\[\s*(.*)\s*\]$/, '$2') || type;
+        const isStatic = kind === 'enum' || !a[2] || classVar;
+        const att = { name: a[1], type, visibility: visibilityFromName(a[1]), isStatic, init: classInit(a[3]), multiplicity: '' };
         if (kind === 'enum') att.isEnumValue = true;
         attrs.set(a[1], att);
       }

@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test",
+    "test": "node --test tests/api.json.test.js tests/api.postgres.test.js tests/db-adapters.test.js tests/engine.test.js tests/verification.test.js",
     "test:smoke": "node tests/run.js",
     "db:init": "node scripts/db-init.js",
     "db:migrate-json": "node scripts/migrate-json-to-postgres.js",

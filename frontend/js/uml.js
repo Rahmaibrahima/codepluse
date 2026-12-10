@@ -60,7 +60,6 @@ function measure(n, view) {
 function layout(nodes, relations) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const out = new Map(nodes.map((n) => [n.id, []]));
-  const inn = new Map(nodes.map((n) => [n.id, []]));
   const degree = new Map(nodes.map((n) => [n.id, 0]));
   for (const r of relations) {
     if (r.from === r.to) continue;
@@ -81,10 +80,11 @@ function layout(nodes, relations) {
     state.set(u, 2);
   };
   nodes.forEach((n) => { if (!state.get(n.id)) dfs(n.id); });
-  for (const [u, vs] of dag) for (const v of vs) inn.get(v).push(u);
+  const inDeg = new Map(nodes.map((n) => [n.id, 0]));
+  for (const vs of dag.values()) for (const v of vs) inDeg.set(v, inDeg.get(v) + 1);
 
   // longest-path levels (Kahn)
-  const level = new Map(); const indeg = new Map(nodes.map((n) => [n.id, inn.get(n.id).length]));
+  const level = new Map(); const indeg = new Map(inDeg);
   const queue = nodes.filter((n) => indeg.get(n.id) === 0).map((n) => n.id);
   queue.forEach((id) => level.set(id, 0));
   while (queue.length) {
@@ -98,26 +98,52 @@ function layout(nodes, relations) {
   const isolated = nodes.filter((n) => degree.get(n.id) === 0);
   const connected = nodes.filter((n) => degree.get(n.id) > 0);
   const levels = [];
-  for (const n of connected) { const l = level.get(n.id) || 0; (levels[l] ||= []).push(n); }
+  for (const n of connected) { const l = level.get(n.id) || 0; n._lvl = l; (levels[l] ||= []).push(n); }
   for (let i = 0; i < levels.length; i++) levels[i] = levels[i] || [];
   levels.forEach((row) => row.sort((a, b) => a.name.localeCompare(b.name)));
 
-  // barycentre ordering sweeps
-  const pos = new Map();
-  const reindex = () => levels.forEach((row) => row.forEach((n, i) => pos.set(n.id, i / Math.max(1, row.length - 1 || 1))));
-  reindex();
-  const bary = (n, neigh) => { const ps = neigh.map((id) => pos.get(id)).filter((x) => x != null); return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : pos.get(n.id); };
-  for (let it = 0; it < 4; it++) {
-    for (let l = 1; l < levels.length; l++) { levels[l].sort((a, b) => bary(a, inn.get(a.id)) - bary(b, inn.get(b.id))); reindex(); }
-    for (let l = levels.length - 2; l >= 0; l--) { levels[l].sort((a, b) => bary(a, dag.get(a.id)) - bary(b, dag.get(b.id))); reindex(); }
+  // Long edges get an invisible waypoint ("dummy") in every level they cross, so the line is routed
+  // beside the boxes of those levels instead of straight through them.
+  const up = new Map(); const down = new Map();
+  const link = (u, v) => { (down.get(u.id) || down.set(u.id, []).get(u.id)).push(v.id); (up.get(v.id) || up.set(v.id, []).get(v.id)).push(u.id); };
+  const all = new Map(byId);
+  let dummyNo = 0;
+  for (const r of relations) {
+    r._via = [];
+    if (r.from === r.to) continue;
+    const a = byId.get(r.from); const b = byId.get(r.to);
+    if (!a || !b || a._lvl == null || b._lvl == null || a._lvl === b._lvl) continue;
+    const [hi, lo] = a._lvl < b._lvl ? [a, b] : [b, a];
+    let prev = hi; const chain = [];
+    for (let l = hi._lvl + 1; l < lo._lvl; l++) {
+      const d = { id: `__d${dummyNo++}`, name: '', dummy: true, _lvl: l, _l: { w: 18, h: 0 } };
+      levels[l].push(d); all.set(d.id, d); link(prev, d); chain.push(d); prev = d;
+    }
+    link(prev, lo);
+    r._via = a === hi ? chain : chain.reverse();
   }
 
-  // coordinates with row wrapping
-  const GAPX = 56, GAPY = 90, SUBGAP = 50, MAXW = 1500;
+  // barycentre ordering sweeps (reduces crossings)
+  const pos = new Map();
+  const reindex = () => levels.forEach((row) => row.forEach((n, i) => pos.set(n.id, i / Math.max(1, row.length - 1))));
+  reindex();
+  const bary = (n, neigh) => { const ps = (neigh || []).map((id) => pos.get(id)).filter((x) => x != null); return ps.length ? ps.reduce((p, q) => p + q, 0) / ps.length : pos.get(n.id); };
+  for (let it = 0; it < 6; it++) {
+    for (let l = 1; l < levels.length; l++) { levels[l].sort((a, b) => bary(a, up.get(a.id)) - bary(b, up.get(b.id))); reindex(); }
+    for (let l = levels.length - 2; l >= 0; l--) { levels[l].sort((a, b) => bary(a, down.get(a.id)) - bary(b, down.get(b.id))); reindex(); }
+  }
+
+  // rows (very wide levels wrap onto extra rows)
+  const GAPX = 56, GAPD = 26, GAPY = 90, SUBGAP = 50, MAXW = 1500;
+  const gapOf = (a, b) => (a.dummy || b.dummy ? GAPD : GAPX);
   let y = 0; const rows = [];
   const placeRow = (list, gapAfter) => {
     let cur = []; let w = 0;
-    const flush = () => { if (cur.length) { rows.push({ nodes: cur, y }); y += Math.max(...cur.map((n) => n._l.h)) + SUBGAP; cur = []; w = 0; } };
+    const flush = () => {
+      if (!cur.length) return;
+      const h = Math.max(0, ...cur.map((n) => n._l.h));
+      rows.push({ nodes: cur, y, h }); y += h + SUBGAP; cur = []; w = 0;
+    };
     for (const n of list) {
       if (cur.length && w + n._l.w + GAPX > MAXW) flush();
       cur.push(n); w += n._l.w + GAPX;
@@ -125,11 +151,41 @@ function layout(nodes, relations) {
     flush(); y += gapAfter - SUBGAP;
   };
   levels.forEach((row) => row.length && placeRow(row, GAPY));
+  const linkedRows = rows.length;
   if (isolated.length) placeRow(isolated.sort((a, b) => a.name.localeCompare(b.name)), 0);
-  const widths = rows.map((r) => r.nodes.reduce((a, n) => a + n._l.w, 0) + GAPX * (r.nodes.length - 1));
-  const maxW = Math.max(0, ...widths);
-  rows.forEach((r, i) => { let x = (maxW - widths[i]) / 2; for (const n of r.nodes) { n.x = x; n.y = r.y; x += n._l.w + GAPX; } });
-  const W = maxW; const H = Math.max(0, ...nodes.map((n) => n.y + n._l.h));
+
+  // x positions: start packed, then pull every box toward the boxes it is linked to (keeping order + gaps)
+  const pack = (r) => { let x = 0; r.nodes.forEach((n, i) => { if (i) x += gapOf(r.nodes[i - 1], n); n.x = x; x += n._l.w; }); };
+  rows.forEach(pack);
+  const cx = (n) => n.x + n._l.w / 2;
+  const settle = (r, want) => {
+    const ns = r.nodes; const L = ns.length;
+    const left = new Array(L); const right = new Array(L);
+    for (let i = 0; i < L; i++) { const t = want(ns[i]) - ns[i]._l.w / 2; left[i] = i ? Math.max(t, left[i - 1] + ns[i - 1]._l.w + gapOf(ns[i - 1], ns[i])) : t; }
+    for (let i = L - 1; i >= 0; i--) { const t = want(ns[i]) - ns[i]._l.w / 2; right[i] = i < L - 1 ? Math.min(t, right[i + 1] - ns[i]._l.w - gapOf(ns[i], ns[i + 1])) : t; }
+    const mid = new Array(L);
+    for (let i = 0; i < L; i++) mid[i] = (left[i] + right[i]) / 2;
+    for (let i = 1; i < L; i++) mid[i] = Math.max(mid[i], mid[i - 1] + ns[i - 1]._l.w + gapOf(ns[i - 1], ns[i]));
+    ns.forEach((n, i) => { n.x = mid[i]; });
+  };
+  const avg = (ids, n) => { const xs = (ids || []).map((id) => all.get(id)).filter(Boolean).map(cx); return xs.length ? xs.reduce((p, q) => p + q, 0) / xs.length : cx(n); };
+  for (let it = 0; it < 8; it++) {
+    for (let i = 1; i < linkedRows; i++) settle(rows[i], (n) => avg(up.get(n.id), n));
+    for (let i = linkedRows - 2; i >= 0; i--) settle(rows[i], (n) => avg(down.get(n.id), n));
+  }
+  // normalise to x >= 0 and centre the unlinked row
+  const placed = rows.slice(0, linkedRows).flatMap((r) => r.nodes);
+  const minX = placed.length ? Math.min(...placed.map((n) => n.x)) : 0;
+  placed.forEach((n) => { n.x -= minX; });
+  const W0 = Math.max(0, ...placed.map((n) => n.x + n._l.w));
+  for (let i = linkedRows; i < rows.length; i++) {
+    const r = rows[i]; const w = r.nodes.at(-1).x + r.nodes.at(-1)._l.w; const shift = Math.max(0, (W0 - w) / 2);
+    r.nodes.forEach((n) => { n.x += shift; });
+  }
+  rows.forEach((r) => r.nodes.forEach((n) => { n.y = r.y; if (n.dummy) n._l.h = r.h; }));
+  const everything = rows.flatMap((r) => r.nodes);
+  const W = Math.max(0, ...everything.map((n) => n.x + n._l.w));
+  const H = Math.max(0, ...everything.map((n) => n.y + n._l.h));
   return { w: W, h: H, byId };
 }
 
@@ -226,6 +282,26 @@ export function createUml(container, { onSelect } = {}) {
         const d = `M${x},${y} C${x + 46},${y - 6} ${x + 46},${y + 36} ${x},${y + 30}`;
         el('path', { d, fill: 'none', stroke: C.line, 'stroke-width': 1.4, ...(st.dash ? { 'stroke-dasharray': st.dash } : {}), ...(st.end ? { 'marker-end': `url(#${st.end})` } : {}), ...(st.start ? { 'marker-start': `url(#${st.start})` } : {}) }, g);
         if (r.label) el('text', { x: x + 50, y: y + 14, fill: C.dim, 'font-size': 10, 'font-family': FONT }, g).textContent = r.label;
+        edgeEls.push({ g, r }); continue;
+      }
+      if (r._via && r._via.length) {
+        const pts = [];
+        const goingDown = a.y < b.y;
+        for (const d of r._via) {
+          const x = d.x + d._l.w / 2; const top = d.y; const bot = d.y + d._l.h;
+          if (goingDown) pts.push({ x, y: top }, { x, y: bot }); else pts.push({ x, y: bot }, { x, y: top });
+        }
+        const s0 = borderPoint(a, pts[0].x, pts[0].y); const s1 = borderPoint(b, pts.at(-1).x, pts.at(-1).y);
+        const P = [s0, ...pts, s1];
+        const pathAttrs = { d: 'M' + P.map((p) => `${p.x},${p.y}`).join(' L'), fill: 'none', stroke: C.line, 'stroke-width': 1.4, 'stroke-linejoin': 'round' };
+        if (st.dash) pathAttrs['stroke-dasharray'] = st.dash;
+        if (st.end) pathAttrs['marker-end'] = `url(#${st.end})`;
+        if (st.start) pathAttrs['marker-start'] = `url(#${st.start})`;
+        el('path', pathAttrs, g);
+        const labelAt = (p, q, t, dist) => { const lx = q.x - p.x, ly = q.y - p.y, ll = Math.hypot(lx, ly) || 1; return { x: p.x + lx * t - (ly / ll) * dist, y: p.y + ly * t + (lx / ll) * dist }; };
+        const mi = Math.floor((P.length - 1) / 2);
+        if (r.label) { const q = labelAt(P[mi], P[mi + 1], 0.5, 9); el('text', { x: q.x, y: q.y, fill: C.dim, 'font-size': 10, 'font-family': FONT, 'text-anchor': 'middle' }, g).textContent = r.label; }
+        if (r.multiplicity) { const q = labelAt(P.at(-2), P.at(-1), 0.75, 10); el('text', { x: q.x, y: q.y, fill: '#b9a8ff', 'font-size': 10, 'font-family': FONT, 'text-anchor': 'middle' }, g).textContent = r.multiplicity; }
         edgeEls.push({ g, r }); continue;
       }
       const k = pairKey(r); const idx = pairSeen.get(k) || 0; pairSeen.set(k, idx + 1);

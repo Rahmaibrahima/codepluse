@@ -41,8 +41,8 @@ function computeHealth(metrics, smells, ci) {
  *   score >= 80 -> 'healthy'   |   60 <= score < 80 -> 'attention'   |   score < 60 -> 'risk'
  */
 function healthStatus(score) {
-  if (score > 80) return 'healthy';
-  if (score > 60) return 'attention';
+  if (score >= 80) return 'healthy';
+  if (score >= 60) return 'attention';
   return 'risk';
 }
 

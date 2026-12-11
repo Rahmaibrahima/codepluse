@@ -217,7 +217,7 @@ const STYLE = {
 };
 
 export function createUml(container, { onSelect } = {}) {
-  container.innerHTML = '';
+  container.querySelectorAll('svg, .uml-empty').forEach((x) => x.remove());   // keep the zoom buttons that live in this box
   let svg; let vb = { x: 0, y: 0, w: 1000, h: 700 }; let bounds = { x: 0, y: 0, w: 1000, h: 700 };
   let current = null; let selected = null; let search = '';
   let nodeEls = new Map(); let edgeEls = [];

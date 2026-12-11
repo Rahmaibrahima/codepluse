@@ -30,7 +30,11 @@ describe('analysis engine', () => {
     assert.ok(rel('Car', 'Engine', 'generalization'), 'C++: Car extends Engine');
     assert.ok(rel('Dog', 'Animal', 'generalization'), 'Python inheritance');
     assert.ok(rel('PremiumCart', 'Cart', 'generalization'), 'JS inheritance');
-    assert.ok(rel('Cart', 'Customer', 'aggregation'), 'JS constructor-parameter aggregation');
+    // two classes are named Customer (shop.js and Orders.cs): Cart must link to the JavaScript one in its own file
+    const jsCustomer = r.details.uml.classes.find((c) => c.name === 'Customer' && c.language === 'javascript');
+    assert.ok(jsCustomer && rel('Cart', jsCustomer.id, 'aggregation'), 'JS constructor-parameter aggregation (same-file Customer)');
+    const csCustomer = r.details.uml.classes.find((c) => c.name === 'Customer' && c.language === 'csharp');
+    assert.ok(csCustomer && rel('Order', csCustomer.id, 'aggregation'), 'C#: Order -> its own Customer');
     assert.ok(r.details.uml.relations.filter((x) => x.type === 'generalization').every((x) => !x.label));
   });
 

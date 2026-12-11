@@ -31,6 +31,10 @@ function buildUml(classes) {
     if (!byName.has(c.name)) byName.set(c.name, node);
   }
   const names = new Set(byName.keys());
+  // Several classes can share a name (e.g. Customer in a .js and a .cs file): prefer the one in the same file, then the same language.
+  const sameName = new Map();
+  for (const n of nodes) (sameName.get(n.name) || sameName.set(n.name, []).get(n.name)).push(n);
+  const pick = (name, c) => { const list = sameName.get(name); if (!list) return null; return list.find((n) => n.file === c.file) || list.find((n) => n.language === c.language) || list[0]; };
   const lower = new Map([...names].map((n) => [n.toLowerCase(), n]));
   const rels = new Map();
   const addRel = (from, to, type, label = '', multiplicity = '') => {
@@ -58,7 +62,7 @@ function buildUml(classes) {
     // inheritance & realisation
     for (const base of [...c.extends, ...c.implements]) {
       if (!base || base === c.name) continue;
-      const target = ensureExternal(base);
+      const target = pick(base, c) || ensureExternal(base);
       const real = c.implements.includes(base) || (target.kind === 'interface' && c.kind !== 'interface');
       addRel(me.id, target.id, real ? 'realization' : 'generalization');
     }
@@ -73,7 +77,7 @@ function buildUml(classes) {
         if (guess && guess !== c.name) targets = [guess];
       }
       for (const t of targets) {
-        const target = byName.get(t);
+        const target = pick(t, c);
         let type;
         const ty = a.type || '';
         if (isCpp) {
@@ -92,7 +96,7 @@ function buildUml(classes) {
       const used = new Set([...m.params.flatMap((p) => refs(p.type)), ...refs(m.returnType), ...(m.creates || []).filter((x) => names.has(x))]);
       for (const t of used) {
         if (t === c.name) continue;
-        addRel(me.id, byName.get(t).id, 'dependency');
+        addRel(me.id, pick(t, c).id, 'dependency');
       }
     }
   }
